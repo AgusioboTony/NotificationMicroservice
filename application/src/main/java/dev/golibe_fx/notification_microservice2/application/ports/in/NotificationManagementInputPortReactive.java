@@ -63,9 +63,6 @@ public class NotificationManagementInputPortReactive implements NotificationMana
         return repository.findById(id)
                 .switchIfEmpty(Mono.error(new NotificationNotFoundException(id)))
                 .flatMap(notification -> {
-//                    if (!notification.isPending()) {
-//                        return Mono.just(notification);
-//                    }
                     if (notification.isCancelled()) {
                         return Mono.just(notification);
                     }
@@ -83,7 +80,6 @@ public class NotificationManagementInputPortReactive implements NotificationMana
                                     response.getGatewayName(),
                                     response.getGatewayIp());
 
-
                         } else {
                             notification.markAsFailed(timeProvider.now());
                         }
@@ -97,55 +93,6 @@ public class NotificationManagementInputPortReactive implements NotificationMana
                 });
     }
 
-
-    @Override
-    public Mono<Notification> findById(NotificationId id) {
-        return
-                repository.findById(id);
-    }
-
-
-    @Override
-    public Flux<Notification> findAllPending() {
-        return
-                repository.findAllPending(NotificationStatus.PENDING);
-    }
-
-    @Override
-    public Mono<Notification> registerFailedNotification(NotificationId id) {
-        return repository.findById(id)
-                .switchIfEmpty(Mono.error(new NotificationNotFoundException(id)))
-                .map(notification -> domainService.registerFailedNotification(notification, timeProvider.now()))
-                .flatMap(repository::save);
-    }
-
-    @Override
-    public Mono<Notification> retryNotification(NotificationId id) {
-        return repository.findById(id)
-                .switchIfEmpty(Mono.error(new NotificationNotFoundException(id)))
-                .flatMap(notification -> {
-                    if (!notification.isFailed()) {
-                        return Mono.just(notification);
-                    }
-
-                    Notification retried = domainService.retryNotification(notification);
-                    //  retried.recordEvent(new NotificationRetryEvent(retried.getId(), timeProvider.now()));
-                    return repository.save(retried)
-                            .doOnSuccess(saved ->
-                                    saved.pullUncommittedEvents().forEach(eventPublisher::publish)
-                            )
-                            .flatMap(saved -> processAndSendNotification(saved.getId()));
-                });
-    }
-
-
-    @Override
-    public Mono<Notification> resetFailureCount(NotificationId id) {
-        return repository.findById(id)
-                .switchIfEmpty(Mono.error(new IllegalArgumentException("Notification not found: " + id)))
-                .map(domainService::resetFailedNotifications)
-                .flatMap(repository::save);
-    }
 
     @Override
     public Mono<Notification> softDelete(NotificationId id, String reason) {
@@ -167,9 +114,9 @@ public class NotificationManagementInputPortReactive implements NotificationMana
     public Mono<Void> hardDelete(NotificationId id) {
         return repository.findById(id)
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Notification not found: " + id)))
-                .flatMap(notification -> repository.delete(notification)
-                        .then(Mono.fromRunnable(() -> domainService.hardDelete(notification))));
+                .flatMap(repository::delete);
     }
+
 
     public Mono<Notification> cancelNotification(NotificationId id, String reason) {
         return repository.findById(id)

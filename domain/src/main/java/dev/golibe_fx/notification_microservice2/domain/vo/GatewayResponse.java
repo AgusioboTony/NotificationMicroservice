@@ -25,6 +25,8 @@ public class GatewayResponse {
         return new GatewayResponse(false, gatewayName, gatewayIp, null, errorMessage);
     }
 
+
+
     public boolean isSuccess() {
         return success;
     }

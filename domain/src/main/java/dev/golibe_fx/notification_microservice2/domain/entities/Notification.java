@@ -27,8 +27,6 @@ public class Notification {
     private String cancelReason;
     private String gateway;
     private String gatewayIp;
-    private int retryCount;
-    private int maxRetries = 3;
     private int failedNotificationAttempts;
     private List<NotificationChannel> channels = new ArrayList<>();
 
@@ -50,8 +48,7 @@ public class Notification {
                          Instant sentAt,
                          Instant cancelledAt,
                          Instant failedAt,
-                         int retryCount,
-                         int maxRetries,
+
                          int failedNotificationAttempts,
                          List<NotificationChannel> channels
                          ) {
@@ -66,11 +63,11 @@ public class Notification {
         this.sentAt = sentAt;
         this.cancelledAt = cancelledAt;
         this.failedAt = failedAt;
-        this.retryCount = retryCount;
+
         this.cancelReason = cancelReason;
         this.gateway = gateway;
         this.gatewayIp = gatewayIp;
-        this.maxRetries = maxRetries;
+
         this.failedNotificationAttempts = failedNotificationAttempts;
         this.updatedAt = updatedtAt;
         this.channels = channels;
@@ -99,8 +96,6 @@ public class Notification {
                 Instant.now(),
                 Instant.now(),
                 0,
-                3,
-                0,
                 new ArrayList<>());
         n.recordEvent(new NotificationReceivedEvent(n.id, n.receivedAt));
         return n;
@@ -111,12 +106,12 @@ public class Notification {
                                           NotificationContent content, NotificationRecipient recipient,
                                           NotificationStatus status, String cancelReason, Instant updatedAt,
                                           String gateway, String gatewayIp, Instant receivedAt, Instant sentAt,
-                                          Instant cancelledAt,Instant failedAt, int retryCount, int maxRetries,
+                                          Instant cancelledAt,Instant failedAt,
                                           int failedNotificationAttempts){
 
         Notification n = new Notification(id,eventKey,eventType,content,recipient,status,
-                updatedAt,cancelReason,gateway,gatewayIp,receivedAt,sentAt,cancelledAt,failedAt,retryCount,
-                maxRetries,failedNotificationAttempts, new ArrayList<>()
+                updatedAt,cancelReason,gateway,gatewayIp,receivedAt,sentAt,cancelledAt,failedAt,
+                failedNotificationAttempts, new ArrayList<>()
         );
         // Clear any uncommitted events since this instance was rehydrated from the database
         n.clearUncommittedEvents();
@@ -149,10 +144,9 @@ public class Notification {
         }
 
         this.status = NotificationStatus.FAILED;
-        this.retryCount++;
         this.failedAt = failedAt;
         touch();
-        recordEvent(new NotificationFailedEvent(id, retryCount));
+      //  recordEvent(new NotificationFailedEvent());
     }
 
     public void cancelNotification(String reason) {
@@ -170,10 +164,6 @@ public class Notification {
         return !(status == NotificationStatus.SENT);
     }
 
-    public boolean canRetry() {
-        return retryCount < maxRetries && status == NotificationStatus.FAILED;
-    }
-
     public void resetFailedNotificationAttempts() {
         if (this.failedNotificationAttempts != 0) {
             this.failedNotificationAttempts = 0;
@@ -182,15 +172,8 @@ public class Notification {
         }
     }
 
-    public Notification retry() {
-        if (status != NotificationStatus.FAILED) {
-            throw new IllegalStateException("Only failed notifications can be retried.");
-        }
-        this.retryCount++;
-        this.status = NotificationStatus.PENDING;
-        touch();
-        return this;
-    }
+
+
     public void softDelete(String reason) {
         if (this.status != NotificationStatus.DELETED) {
             this.status = NotificationStatus.DELETED;
@@ -261,9 +244,9 @@ public class Notification {
     public Instant getSentAt() { return sentAt; }
     public Instant getCancelledAt() { return cancelledAt; }
     public Instant getFailedAt() { return failedAt; }
-    public int getRetryCount() { return retryCount; }
+
    public String getCancelReason() { return cancelReason; }
-    public int getMaxRetries() { return maxRetries; }
+
     public String getGateway() { return gateway; }
     public String getGatewayIp() { return gatewayIp; }
     public int getFailedNotificationAttempts() { return failedNotificationAttempts; }

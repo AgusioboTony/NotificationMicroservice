@@ -10,17 +10,7 @@ import reactor.core.publisher.Mono;
 public interface NotificationManagementUseCase {
 
     Mono<Notification> receiveNotification(Event event);
-
-    Mono<Notification> findById(NotificationId id);
-    Flux<Notification> findAllPending();
-
     Mono<Notification> processAndSendNotification(NotificationId id);
-
-
-    Mono<Notification> registerFailedNotification(NotificationId id);
-    Mono<Notification> retryNotification(NotificationId id);
-    Mono<Notification> resetFailureCount(NotificationId id);
-
     Mono<Notification> cancelNotification(NotificationId id, String reason);
     Mono<Notification> softDelete(NotificationId id, String reason);
     Mono<Notification> restore(NotificationId id);

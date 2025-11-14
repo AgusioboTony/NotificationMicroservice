@@ -111,27 +111,6 @@ public class NotificationManagementService implements INotificationManagementSer
     }
 
     @Override
-    public Notification registerFailedNotification(Notification notification, Instant failedAt) {
-        notification.markAsFailed(failedAt);
-        return notification;
-    }
-
-    @Override
-    public Notification retryNotification(Notification notification) {
-        if (!notification.isFailed()) {
-            return notification;
-        }
-        notification.retry();
-       // notification.recordEvent(new NotificationRetryEvent(notification.getId(), LocalDateTime.now()));
-        return notification;
-    }
-    @Override
-    public Notification resetFailedNotifications(Notification notification) {
-        notification.resetFailedNotificationAttempts();
-        return notification;
-    }
-
-    @Override
     public Notification softDelete(Notification notification, String reason) {
         notification.softDelete(reason);
         return notification;

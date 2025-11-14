@@ -20,12 +20,6 @@ public interface INotificationManagementService {
 
     List<NotificationChannel> determineChannels(Notification notification) ;
 
-    Notification registerFailedNotification(Notification notification, Instant failedAt);
-
-    Notification retryNotification(Notification notification);
-
-    Notification resetFailedNotifications(Notification notification);
-
     Notification softDelete(Notification notification, String reason);
     Notification restore(Notification notification);
     void hardDelete(Notification notification);
